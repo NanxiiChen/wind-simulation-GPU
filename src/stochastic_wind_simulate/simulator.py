@@ -227,14 +227,21 @@ class JaxWindSimulator(_BaseSimulator):
 
         super().__init__(spectrum_type, params)
 
-        # Pre-JIT spectrum (after super().__init__ so self.spectrum exists)
-        _sp = self.spectrum
+        self._build_spectrum_jit()
 
-        @_p(jit, static_argnums=(2,))
-        def _spec_fn(freq, heights, component):
-            return _sp(freq, heights, component)
+    def _build_spectrum_jit(self):
+        spectrum = self.spectrum
 
-        self._spec_fn = _spec_fn
+        def evaluate(freq, heights, component):
+            return spectrum(freq, heights, component)
+
+        self._spec_fn = self._jit(evaluate, static_argnums=(2,))
+
+    def update_params(self, **kwargs):
+        super().update_params(**kwargs)
+        # JAX captures the spectrum parameters at trace time. A new callable
+        # forces retracing without clearing other simulators' JIT caches.
+        self._build_spectrum_jit()
 
 
 # ═══════════════════════════════════════════════════════════════════════

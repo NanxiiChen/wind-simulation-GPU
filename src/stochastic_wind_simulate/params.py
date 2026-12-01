@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 
 @dataclass
@@ -84,9 +84,7 @@ class SimulationParams:
 
     def update(self, **kwargs):
         """Return a new ``SimulationParams`` with updated fields."""
-        d = {f.name: getattr(self, f.name) for f in self.__dataclass_fields__.values()}
-        d.update(kwargs)
-        return SimulationParams(**{k: d[k] for k in self.__dataclass_fields__ if k in d})
+        return replace(self, **kwargs)
 
     def to_dict(self):
         """Export all fields (including computed) as a plain dict."""
